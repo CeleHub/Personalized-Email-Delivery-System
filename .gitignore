@@ -28,3 +28,6 @@ logs/
 *.njsproj
 *.sln
 *.sw?
+
+# Development Documents
+docs/
