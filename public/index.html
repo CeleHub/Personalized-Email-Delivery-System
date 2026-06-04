@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Personalized Email Delivery System - Send tailored broadcast emails with CSV personalization and SMTP.">
+  <title>Personalized Email Delivery System</title>
+  <!-- Google Fonts: Inter & Outfit -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Stylesheet -->
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="dark-theme">
+  <div class="app-container">
+    
+    <!-- Left Sidebar: SMTP Configuration -->
+    <aside class="sidebar" aria-label="SMTP Configuration">
+      <div class="sidebar-header">
+        <h2>SMTP Setup</h2>
+        <span class="badge" id="smtp-status-badge">Not Connected</span>
+      </div>
+      
+      <form id="smtp-form" novalidate>
+        <div class="form-group">
+          <label for="smtp-host">SMTP Host</label>
+          <input type="text" id="smtp-host" placeholder="smtp.gmail.com" required autocomplete="off">
+        </div>
+        
+        <div class="form-group-row">
+          <div class="form-group">
+            <label for="smtp-port">Port</label>
+            <input type="number" id="smtp-port" placeholder="587" required autocomplete="off">
+          </div>
+          <div class="form-group checkbox-group">
+            <label for="smtp-secure" class="checkbox-container">
+              <input type="checkbox" id="smtp-secure">
+              <span class="checkbox-label">SSL/TLS (Port 465)</span>
+            </label>
+          </div>
+        </div>
+        
+        <div class="form-group">
+          <label for="smtp-user">Username / Email</label>
+          <input type="email" id="smtp-user" placeholder="user@gmail.com" required autocomplete="username">
+        </div>
+        
+        <div class="form-group password-group-container">
+          <label for="smtp-pass">Password / App Token</label>
+          <div class="password-wrapper">
+            <input type="password" id="smtp-pass" placeholder="••••••••••••••••" required autocomplete="current-password">
+            <button type="button" id="toggle-password" class="toggle-password-btn" aria-label="Show password" aria-pressed="false">
+              <svg class="eye-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+            </button>
+          </div>
+        </div>
+        
+        <div class="form-group">
+          <label for="smtp-from">Sender Email (From)</label>
+          <input type="email" id="smtp-from" placeholder="sender@example.com" autocomplete="off">
+          <span class="help-text">Leave blank to use the SMTP Username as sender.</span>
+        </div>
+        
+        <div class="button-group">
+          <button type="button" id="btn-test-smtp" class="btn btn-secondary">Test Connection</button>
+          <button type="submit" id="btn-save-smtp" class="btn btn-primary">Save Settings</button>
+        </div>
+      </form>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="workspace">
+      <header class="workspace-header">
+        <div class="title-section">
+          <h1>Broadcast Command Center</h1>
+          <p class="subtitle">Upload custom csv, write dynamic templates, and broadcast personalized emails.</p>
+        </div>
+      </header>
+
+      <!-- Step Wizard Navigation -->
+      <nav aria-label="Progress" class="wizard-nav">
+        <ol class="progress-tracker">
+          <li class="step-item active" id="step-nav-1" data-step="1">
+            <div class="step-num">1</div>
+            <div class="step-text">Data Source</div>
+          </li>
+          <li class="step-item" id="step-nav-2" data-step="2">
+            <div class="step-num">2</div>
+            <div class="step-text">Composer</div>
+          </li>
+          <li class="step-item" id="step-nav-3" data-step="3">
+            <div class="step-num">3</div>
+            <div class="step-text">Delivery</div>
+          </li>
+        </ol>
+      </nav>
+
+      <!-- Wizard Steps Containers -->
+      <div class="wizard-content">
+        
+        <!-- Step 1: Upload CSV Data -->
+        <section id="step-1" class="wizard-pane active" aria-labelledby="step-1-title">
+          <h2 id="step-1-title" class="visually-hidden">Step 1: Data Source</h2>
+          <div class="card dropzone-card">
+            <div class="dropzone" id="csv-dropzone">
+              <input type="file" id="csv-file-input" accept=".csv" class="visually-hidden">
+              <div class="dropzone-content">
+                <div class="icon-circle">
+                  <svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                    <polyline points="17 8 12 3 7 8"></polyline>
+                    <line x1="12" y1="3" x2="12" y2="15"></line>
+                  </svg>
+                </div>
+                <h3>Drag &amp; Drop CSV File</h3>
+                <p>or <span class="highlight-text">browse files</span> from your computer</p>
+                <span class="file-limits">CSV files only (max 5MB)</span>
+              </div>
+            </div>
+          </div>
+          
+          <div class="card data-preview-card hidden" id="csv-preview-section">
+            <div class="card-header">
+              <h3>CSV Preview (<span id="csv-record-count">0</span> rows detected)</h3>
+              <button type="button" id="btn-remove-csv" class="btn btn-danger-link">
+                Remove file
+              </button>
+            </div>
+            <div class="table-container scrollable-x">
+              <table id="csv-table">
+                <thead>
+                  <tr id="csv-table-headers">
+                    <!-- Dynamic Headers -->
+                  </tr>
+                </thead>
+                <tbody id="csv-table-body">
+                  <!-- Dynamic Rows -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+          
+          <div class="pane-footer">
+            <button type="button" id="btn-to-step-2" class="btn btn-primary" disabled>
+              Continue to Composer
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+                <polyline points="12 5 19 12 12 19"></polyline>
+              </svg>
+            </button>
+          </div>
+        </section>
+
+        <!-- Step 2: Composition & Templates -->
+        <section id="step-2" class="wizard-pane" aria-labelledby="step-2-title">
+          <h2 id="step-2-title" class="visually-hidden">Step 2: Compose Email Template</h2>
+          <div class="composer-grid">
+            
+            <!-- Composer Form -->
+            <div class="card composer-form-card">
+              <div class="card-header">
+                <h3>Template Composer</h3>
+                <span class="template-info">Use placeholders in subject and body.</span>
+              </div>
+              <form id="template-form">
+                <!-- Helper tag injectors -->
+                <div class="placeholder-helper">
+                  <span class="helper-label">Placeholder Tags:</span>
+                  <div class="tags-container" id="placeholder-tags">
+                    <!-- Dynamic Tag Buttons -->
+                    <span class="empty-placeholder-msg">Upload a CSV to view placeholders.</span>
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label for="template-subject">Email Subject</label>
+                  <input type="text" id="template-subject" placeholder="Welcome aboard, {{First Name}}!" required>
+                </div>
+                
+                <div class="form-group">
+                  <div class="textarea-header">
+                    <label for="template-body">Email Body (HTML or Text)</label>
+                    <div class="body-format-selector">
+                      <label class="radio-inline">
+                        <input type="radio" name="body-format" value="html" checked> HTML
+                      </label>
+                      <label class="radio-inline">
+                        <input type="radio" name="body-format" value="text"> Plain Text
+                      </label>
+                    </div>
+                  </div>
+                  <textarea id="template-body" placeholder="Hi {{First Name}},&#10;&#10;We are excited to share details about your ticket to {{EventName}}..." required></textarea>
+                </div>
+              </form>
+            </div>
+            
+            <!-- Dynamic Composition Guide/Tips -->
+            <div class="card guide-card">
+              <h3>Email Template Guide</h3>
+              <p>Placeholders are matching headers from your CSV file. Surround them with double curly braces: <code>{{FieldName}}</code>.</p>
+              
+              <div class="guide-examples">
+                <h4>Example Data Row:</h4>
+                <div class="example-box">
+                  <code>Email: user@example.com</code><br>
+                  <code>First Name: Jane</code><br>
+                  <code>Coupon: SAVE20</code>
+                </div>
+                
+                <h4>Usage Example:</h4>
+                <p><strong>Subject:</strong> <code>Special Offer for {{First Name}}</code></p>
+                <p><strong>Body:</strong> <code>Use code {{Coupon}} at checkout!</code></p>
+              </div>
+
+              <div class="guide-alert">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <line x1="12" y1="8" x2="12" y2="12"></line>
+                  <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                </svg>
+                <span>Ensure your CSV has a column containing <strong>recipient emails</strong> (e.g. <code>email</code> or <code>Email Address</code>).</span>
+              </div>
+            </div>
+            
+          </div>
+          
+          <div class="pane-footer">
+            <button type="button" id="btn-back-to-step-1" class="btn btn-secondary">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="19" y1="12" x2="5" y2="12"></line>
+                <polyline points="12 19 5 12 12 5"></polyline>
+              </svg>
+              Back to Data Source
+            </button>
+            <button type="button" id="btn-to-step-3" class="btn btn-primary" disabled>
+              Continue to Delivery
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+                <polyline points="12 5 19 12 12 19"></polyline>
+              </svg>
+            </button>
+          </div>
+        </section>
+
+        <!-- Step 3: Broadcast Control -->
+        <section id="step-3" class="wizard-pane" aria-labelledby="step-3-title">
+          <h2 id="step-3-title" class="visually-hidden">Step 3: Delivery Control</h2>
+          
+          <div class="delivery-grid">
+            
+            <!-- Delivery Control Box -->
+            <div class="card control-card">
+              <div class="card-header">
+                <h3>Delivery Panel</h3>
+                <span class="badge badge-warning" id="broadcast-status-badge">Idle</span>
+              </div>
+              
+              <div class="recipient-mapping-selector form-group">
+                <label for="email-column-select">Select Email Column</label>
+                <select id="email-column-select" required>
+                  <option value="" disabled selected>-- Select Header --</option>
+                  <!-- Dynamic Headers -->
+                </select>
+                <span class="help-text">Choose the column that contains the recipient's email address.</span>
+              </div>
+              
+              <div class="delay-setting form-group">
+                <label for="delivery-delay">Throttling Delay (seconds)</label>
+                <input type="number" id="delivery-delay" value="2" min="0" max="60">
+                <span class="help-text">Delay between emails to prevent SMTP server blocking.</span>
+              </div>
+
+              <!-- Progress Bar -->
+              <div class="progress-container">
+                <div class="progress-info">
+                  <span class="progress-label">Broadcast Progress</span>
+                  <span class="progress-ratio" id="progress-ratio">0 / 0</span>
+                </div>
+                <div class="progress-bar-bg">
+                  <div class="progress-bar-fill" id="progress-bar-fill" style="width: 0%;"></div>
+                </div>
+                <div class="progress-stats">
+                  <div class="stat-box success">
+                    <span class="stat-num" id="stat-success-count">0</span>
+                    <span class="stat-label">Sent</span>
+                  </div>
+                  <div class="stat-box error">
+                    <span class="stat-num" id="stat-error-count">0</span>
+                    <span class="stat-label">Failed</span>
+                  </div>
+                  <div class="stat-box pending">
+                    <span class="stat-num" id="stat-pending-count">0</span>
+                    <span class="stat-label">Pending</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Control Buttons -->
+              <div class="control-actions">
+                <button type="button" id="btn-start-broadcast" class="btn btn-success btn-large">
+                  <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+                    <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                  </svg>
+                  Start Broadcast
+                </button>
+                <button type="button" id="btn-pause-broadcast" class="btn btn-warning btn-large hidden">
+                  <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+                    <rect x="6" y="4" width="4" height="16"></rect>
+                    <rect x="14" y="4" width="4" height="16"></rect>
+                  </svg>
+                  Pause
+                </button>
+                <button type="button" id="btn-reset-broadcast" class="btn btn-secondary btn-large" disabled>
+                  Reset Progress
+                </button>
+              </div>
+            </div>
+
+            <!-- Email Preview Pane -->
+            <div class="card preview-card">
+              <div class="card-header">
+                <h3>Live Preview</h3>
+                <div class="preview-pager">
+                  <button type="button" id="btn-prev-preview" class="btn btn-icon" aria-label="Previous recipient">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <polyline points="15 18 9 12 15 6"></polyline>
+                    </svg>
+                  </button>
+                  <span class="pager-text" id="preview-index-label">Recipient 0 of 0</span>
+                  <button type="button" id="btn-next-preview" class="btn btn-icon" aria-label="Next recipient">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <polyline points="9 18 15 12 9 6"></polyline>
+                    </svg>
+                  </button>
+                </div>
+              </div>
+              
+              <div class="preview-container">
+                <div class="preview-meta">
+                  <div class="meta-row">
+                    <span class="meta-label">To:</span>
+                    <span class="meta-val" id="preview-to-email">No CSV loaded</span>
+                  </div>
+                  <div class="meta-row">
+                    <span class="meta-label">Subject:</span>
+                    <span class="meta-val highlight" id="preview-subject">No Subject Template</span>
+                  </div>
+                </div>
+                <div class="preview-body-container scrollable-y">
+                  <!-- The generated HTML/Text goes here inside an iframe (to isolate styles) or sanitized container -->
+                  <div id="preview-body" class="preview-body-content">Compose body to see preview...</div>
+                </div>
+              </div>
+            </div>
+            
+          </div>
+
+          <!-- Broadcast Output Logs -->
+          <div class="card logs-card">
+            <div class="card-header">
+              <h3>System Delivery Log</h3>
+              <button type="button" id="btn-clear-logs" class="btn btn-secondary-link">Clear Logs</button>
+            </div>
+            <div class="logs-container scrollable-y" id="system-logs">
+              <div class="log-entry system">System initialized. Awaiting configuration, CSV, and templates.</div>
+            </div>
+          </div>
+
+          <div class="pane-footer">
+            <button type="button" id="btn-back-to-step-2" class="btn btn-secondary">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="19" y1="12" x2="5" y2="12"></line>
+                <polyline points="12 19 5 12 12 5"></polyline>
+              </svg>
+              Back to Composer
+            </button>
+          </div>
+        </section>
+
+      </div>
+    </main>
+
+  </div>
+  <!-- Application Logic -->
+  <script src="app.js"></script>
+</body>
+</html>
