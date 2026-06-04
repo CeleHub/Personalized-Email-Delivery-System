@@ -967,9 +967,10 @@ textarea {
   white-space: pre-wrap;
 }
 
-/* System Logs Section */
+/* System Logs Section (Global) */
 .logs-card {
-  margin-top: 1.5rem;
+  margin-top: 2.5rem;
+  border-top: 2px solid rgba(124, 58, 237, 0.15);
 }
 
 .logs-container {

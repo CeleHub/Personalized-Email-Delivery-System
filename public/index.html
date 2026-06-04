@@ -107,7 +107,7 @@
           <h2 id="step-1-title" class="visually-hidden">Step 1: Data Source</h2>
           <div class="card dropzone-card">
             <div class="dropzone" id="csv-dropzone">
-              <input type="file" id="csv-file-input" accept=".csv" class="visually-hidden">
+              <input type="file" id="csv-file-input" accept=".csv, .xlsx, .xls" class="visually-hidden">
               <div class="dropzone-content">
                 <div class="icon-circle">
                   <svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -116,16 +116,16 @@
                     <line x1="12" y1="3" x2="12" y2="15"></line>
                   </svg>
                 </div>
-                <h3>Drag &amp; Drop CSV File</h3>
-                <p>or <span class="highlight-text">browse files</span> from your computer</p>
-                <span class="file-limits">CSV files only (max 5MB)</span>
+                <h3>Drag &amp; Drop File</h3>
+                <p>or <span class="highlight-text">browse CSV or Excel files</span></p>
+                <span class="file-limits">CSV, XLSX, or XLS (max 5MB)</span>
               </div>
             </div>
           </div>
           
           <div class="card data-preview-card hidden" id="csv-preview-section">
             <div class="card-header">
-              <h3>CSV Preview (<span id="csv-record-count">0</span> rows detected)</h3>
+              <h3>Recipient Data Preview (<span id="csv-record-count">0</span> rows detected)</h3>
               <button type="button" id="btn-remove-csv" class="btn btn-danger-link">
                 Remove file
               </button>
@@ -201,7 +201,7 @@
             <!-- Dynamic Composition Guide/Tips -->
             <div class="card guide-card">
               <h3>Email Template Guide</h3>
-              <p>Placeholders are matching headers from your CSV file. Surround them with double curly braces: <code>{{FieldName}}</code>.</p>
+              <p>Placeholders are matching headers from your CSV or Excel file. Surround them with double curly braces: <code>{{FieldName}}</code>.</p>
               
               <div class="guide-examples">
                 <h4>Example Data Row:</h4>
@@ -222,7 +222,7 @@
                   <line x1="12" y1="8" x2="12" y2="12"></line>
                   <line x1="12" y1="16" x2="12.01" y2="16"></line>
                 </svg>
-                <span>Ensure your CSV has a column containing <strong>recipient emails</strong> (e.g. <code>email</code> or <code>Email Address</code>).</span>
+                <span>Ensure your data has a column containing <strong>recipient emails</strong> (e.g. <code>email</code> or <code>Email Address</code>).</span>
               </div>
             </div>
             
@@ -343,7 +343,7 @@
                 <div class="preview-meta">
                   <div class="meta-row">
                     <span class="meta-label">To:</span>
-                    <span class="meta-val" id="preview-to-email">No CSV loaded</span>
+                    <span class="meta-val" id="preview-to-email">No file loaded</span>
                   </div>
                   <div class="meta-row">
                     <span class="meta-label">Subject:</span>
@@ -359,17 +359,6 @@
             
           </div>
 
-          <!-- Broadcast Output Logs -->
-          <div class="card logs-card">
-            <div class="card-header">
-              <h3>System Delivery Log</h3>
-              <button type="button" id="btn-clear-logs" class="btn btn-secondary-link">Clear Logs</button>
-            </div>
-            <div class="logs-container scrollable-y" id="system-logs">
-              <div class="log-entry system">System initialized. Awaiting configuration, CSV, and templates.</div>
-            </div>
-          </div>
-
           <div class="pane-footer">
             <button type="button" id="btn-back-to-step-2" class="btn btn-secondary">
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -381,6 +370,17 @@
           </div>
         </section>
 
+      </div>
+
+      <!-- Broadcast Output Logs (Global) -->
+      <div class="card logs-card">
+        <div class="card-header">
+          <h3>System Delivery Log</h3>
+          <button type="button" id="btn-clear-logs" class="btn btn-secondary-link">Clear Logs</button>
+        </div>
+        <div class="logs-container scrollable-y" id="system-logs">
+          <div class="log-entry system">System initialized. Awaiting configuration, file, and templates.</div>
+        </div>
       </div>
     </main>
 

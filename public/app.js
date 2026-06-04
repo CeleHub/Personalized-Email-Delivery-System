@@ -214,7 +214,7 @@ async function testSmtpConnection() {
 function navigateToStep(stepNum) {
   // Prevent navigating ahead if requirements aren't met
   if (stepNum > 1 && state.csvData.records.length === 0) {
-    addLog('Cannot proceed. Please upload and parse a CSV file first.', 'error');
+    addLog('Cannot proceed. Please upload and parse a file first.', 'error');
     return;
   }
   
@@ -251,17 +251,22 @@ function navigateToStep(stepNum) {
 
 async function handleCSVFile(file) {
   if (!file) return;
-  if (!file.name.endsWith('.csv')) {
-    alert('Please upload a valid CSV file.');
+  const filename = file.name.toLowerCase();
+  const isCsv = filename.endsWith('.csv');
+  const isExcel = filename.endsWith('.xlsx') || filename.endsWith('.xls');
+
+  if (!isCsv && !isExcel) {
+    alert('Please upload a valid CSV or Excel file.');
     return;
   }
 
-  addLog(`Parsing CSV File: ${file.name} (${(file.size / 1024).toFixed(1)} KB)...`, 'info');
+  const fileType = isCsv ? 'CSV' : 'Excel';
+  addLog(`Parsing ${fileType} File: ${file.name} (${(file.size / 1024).toFixed(1)} KB)...`, 'info');
   const formData = new FormData();
   formData.append('file', file);
 
   try {
-    const response = await fetch(`${API_BASE}/api/parse-csv`, {
+    const response = await fetch(`${API_BASE}/api/parse-file`, {
       method: 'POST',
       body: formData
     });
@@ -272,7 +277,7 @@ async function handleCSVFile(file) {
       state.csvData.records = result.records;
       state.csvData.count = result.count;
       
-      addLog(`CSV Parsed. Headers: [${result.headers.join(', ')}]. Records: ${result.count}`, 'success');
+      addLog(`${fileType} Parsed. Headers: [${result.headers.join(', ')}]. Records: ${result.count}`, 'success');
       
       renderCSVPreview();
       renderPlaceholderTags();
@@ -283,12 +288,12 @@ async function handleCSVFile(file) {
       elements.btnToStep3.disabled = false; // Allow going direct
       
     } else {
-      addLog(`CSV parsing failed: ${result.error}`, 'error');
-      alert(`Failed to parse CSV: ${result.error}`);
+      addLog(`File parsing failed: ${result.error}`, 'error');
+      alert(`Failed to parse file: ${result.error}`);
     }
   } catch (err) {
-    addLog(`CSV network error: ${err.message}`, 'error');
-    alert(`Error sending CSV to server: ${err.message}`);
+    addLog(`File network error: ${err.message}`, 'error');
+    alert(`Error sending file to server: ${err.message}`);
   }
 }
 
@@ -327,10 +332,10 @@ function removeCSV() {
   elements.btnToStep2.disabled = true;
   elements.btnToStep3.disabled = true;
   
-  elements.placeholderTags.innerHTML = '<span class="empty-placeholder-msg">Upload a CSV to view placeholders.</span>';
+  elements.placeholderTags.innerHTML = '<span class="empty-placeholder-msg">Upload a file to view placeholders.</span>';
   elements.emailColumnSelect.innerHTML = '<option value="" disabled selected>-- Select Header --</option>';
   
-  addLog('CSV File removed.');
+  addLog('File removed.');
 }
 
 // ----------------------------------------------------
@@ -340,7 +345,7 @@ function removeCSV() {
 function renderPlaceholderTags() {
   elements.placeholderTags.innerHTML = '';
   if (state.csvData.headers.length === 0) {
-    elements.placeholderTags.innerHTML = '<span class="empty-placeholder-msg">Upload a CSV to view placeholders.</span>';
+    elements.placeholderTags.innerHTML = '<span class="empty-placeholder-msg">Upload a file to view placeholders.</span>';
     return;
   }
   
@@ -419,7 +424,7 @@ function updatePreview() {
   const records = state.csvData.records;
   if (records.length === 0) {
     elements.previewIndexLabel.textContent = 'Recipient 0 of 0';
-    elements.previewToEmail.textContent = 'No CSV loaded';
+    elements.previewToEmail.textContent = 'No file loaded';
     elements.previewSubject.textContent = 'No Subject Template';
     elements.previewBody.innerHTML = 'Compose body to see preview...';
     return;
@@ -501,12 +506,12 @@ function startBroadcast() {
   }
   
   if (state.csvData.records.length === 0) {
-    alert('Please upload a CSV file.');
+    alert('Please upload a file.');
     return;
   }
   
   if (!elements.emailColumnSelect.value) {
-    alert('Please select the CSV column that contains recipient emails.');
+    alert('Please select the column that contains recipient emails.');
     elements.emailColumnSelect.focus();
     return;
   }
