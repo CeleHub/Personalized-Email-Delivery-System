@@ -121,8 +121,8 @@ function downloadCSVTemplate() {
   const headers = ['Email', 'FirstName', 'LastName', 'Programme', 'College'];
   const rows = [
     ['[EMAIL_ADDRESS]', 'Okafor', 'John', 'BSc. Computer Science', 'College of Basic and Applied Sciences (CBAS)'],
-    ['[EMAIL_ADDRESS]', 'Akindele', 'Janet', 'BSc. Architecture', 'College of Humanites and Social Sciences (CHMS)'],
-    ['[EMAIL_ADDRESS]', 'Mathew', 'Aisha', 'BSc. Nursing', 'College of Allied Health Sciences (CAHS)']
+    ['[EMAIL_ADDRESS]', 'Akindele', 'Janet', 'B.A. English', 'College of Humanites and Social Sciences (CHMS)'],
+    ['[EMAIL_ADDRESS]', 'Mathew', 'Aisha', 'B.NSc. Nursing', 'College of Allied Health Sciences (CAHS)']
   ];
 
   let csvContent = headers.join(',') + '\n';
