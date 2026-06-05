@@ -11,7 +11,7 @@ const state = {
   bodyFormat: 'html', // 'html' or 'text'
   emailColumn: '',
   previewIndex: 0,
-  
+
   // Broadcast Control State
   broadcastStatus: 'idle', // 'idle', 'sending', 'paused', 'completed'
   broadcastProgress: {
@@ -42,11 +42,11 @@ const elements = {
   btnTestSmtp: document.getElementById('btn-test-smtp'),
   btnSaveSmtp: document.getElementById('btn-save-smtp'),
   togglePasswordBtn: document.getElementById('toggle-password'),
-  
+
   // Navigation
   stepItems: document.querySelectorAll('.step-item'),
   wizardPanes: document.querySelectorAll('.wizard-pane'),
-  
+
   // Step 1: Data Source
   csvDropzone: document.getElementById('csv-dropzone'),
   csvFileInput: document.getElementById('csv-file-input'),
@@ -57,7 +57,7 @@ const elements = {
   btnRemoveCsv: document.getElementById('btn-remove-csv'),
   btnToStep2: document.getElementById('btn-to-step-2'),
   downloadCsvTemplate: document.getElementById('download-csv-template'),
-  
+
   // Step 2: Composer
   placeholderTags: document.getElementById('placeholder-tags'),
   templateSubject: document.getElementById('template-subject'),
@@ -68,7 +68,7 @@ const elements = {
   btnSaveTemplate: document.getElementById('btn-save-template'),
   historyCount: document.getElementById('history-count'),
   historyList: document.getElementById('history-list'),
-  
+
   // Step 3: Broadcast & Preview
   broadcastStatusBadge: document.getElementById('broadcast-status-badge'),
   emailColumnSelect: document.getElementById('email-column-select'),
@@ -82,7 +82,7 @@ const elements = {
   btnPauseBroadcast: document.getElementById('btn-pause-broadcast'),
   btnResetBroadcast: document.getElementById('btn-reset-broadcast'),
   btnBackToStep2: document.getElementById('btn-back-to-step-2'),
-  
+
   // Preview
   btnPrevPreview: document.getElementById('btn-prev-preview'),
   btnNextPreview: document.getElementById('btn-next-preview'),
@@ -90,7 +90,7 @@ const elements = {
   previewToEmail: document.getElementById('preview-to-email'),
   previewSubject: document.getElementById('preview-subject'),
   previewBody: document.getElementById('preview-body'),
-  
+
   // Logs
   systemLogs: document.getElementById('system-logs'),
   btnClearLogs: document.getElementById('btn-clear-logs')
@@ -120,16 +120,16 @@ function addLog(message, type = 'system') {
 function downloadCSVTemplate() {
   const headers = ['Email', 'FirstName', 'LastName', 'Programme', 'College'];
   const rows = [
-    ['alice@example.com', 'Alice', 'Smith', 'Computer Science', 'Engineering'],
-    ['bob@example.com', 'Bob', 'Jones', 'Architecture', 'Design'],
-    ['charlie@example.com', 'Charlie', 'Brown', 'Physics', 'Sciences']
+    ['[EMAIL_ADDRESS]', 'Okafor', 'John', 'BSc. Computer Science', 'College of Basic and Applied Sciences (CBAS)'],
+    ['[EMAIL_ADDRESS]', 'Akindele', 'Janet', 'BSc. Architecture', 'College of Humanites and Social Sciences (CHMS)'],
+    ['[EMAIL_ADDRESS]', 'Mathew', 'Aisha', 'BSc. Nursing', 'College of Allied Health Sciences (CAHS)']
   ];
-  
+
   let csvContent = headers.join(',') + '\n';
   rows.forEach(row => {
     csvContent += row.join(',') + '\n';
   });
-  
+
   const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
@@ -180,7 +180,7 @@ function saveTemplate(customName = null, silent = false) {
 
   // If silent, avoid duplicate auto-saves
   if (silent) {
-    const isDuplicate = state.templateHistory.some(tpl => 
+    const isDuplicate = state.templateHistory.some(tpl =>
       tpl.subject === subject && tpl.body === body && tpl.format === format
     );
     if (isDuplicate) {
@@ -215,7 +215,7 @@ function saveTemplate(customName = null, silent = false) {
   state.templateHistory.push(templateObj);
   saveHistoryToStorage();
   renderHistory();
-  
+
   if (silent) {
     addLog(`Composed template auto-saved to history as "${name}".`);
   } else {
@@ -230,7 +230,7 @@ function loadTemplate(id) {
 
   elements.templateSubject.value = template.subject;
   elements.templateBody.value = template.body;
-  
+
   state.subjectTemplate = template.subject;
   state.bodyTemplate = template.body;
   state.bodyFormat = template.format;
@@ -240,13 +240,13 @@ function loadTemplate(id) {
   });
 
   elements.templateBody.style.fontFamily = state.bodyFormat === 'html' ? 'monospace' : 'var(--font-sans)';
-  
+
   // Highlight active
   highlightActiveHistoryItem();
-  
+
   // Update Live Preview step if relevant
   updatePreview();
-  
+
   addLog(`Loaded template: "${template.name}"`);
 }
 
@@ -295,7 +295,7 @@ function renderHistory() {
     const li = document.createElement('li');
     li.className = 'history-item';
     li.dataset.id = tpl.id;
-    
+
     if (tpl.subject === state.subjectTemplate && tpl.body === state.bodyTemplate && tpl.format === state.bodyFormat) {
       li.classList.add('active');
     }
@@ -347,14 +347,14 @@ function loadSmtpFromStorage() {
     try {
       const config = JSON.parse(cached);
       state.smtpConfig = config;
-      
+
       elements.smtpHost.value = config.host || '';
       elements.smtpPort.value = config.port || '';
       elements.smtpSecure.checked = config.secure === true;
       elements.smtpUser.value = config.user || '';
       elements.smtpPass.value = config.pass || '';
       elements.smtpFrom.value = config.from || '';
-      
+
       elements.smtpStatusBadge.textContent = 'Configured';
       elements.smtpStatusBadge.className = 'badge badge-success';
       addLog('SMTP configurations loaded from local storage.');
@@ -373,16 +373,16 @@ function saveSmtpToStorage() {
     pass: elements.smtpPass.value,
     from: elements.smtpFrom.value.trim()
   };
-  
+
   if (!config.host || !config.port || !config.user || !config.pass) {
     addLog('SMTP Settings cannot be saved: missing fields.', 'error');
     alert('Please fill out all required SMTP fields.');
     return false;
   }
-  
+
   state.smtpConfig = config;
   localStorage.setItem('smtp_config', JSON.stringify(config));
-  
+
   elements.smtpStatusBadge.textContent = 'Configured';
   elements.smtpStatusBadge.className = 'badge badge-success';
   addLog('SMTP Configuration saved successfully.');
@@ -446,7 +446,7 @@ function navigateToStep(stepNum) {
     addLog('Cannot proceed. Please upload and parse a file first.', 'error');
     return;
   }
-  
+
   // Set navbar state
   elements.stepItems.forEach(item => {
     const itemStep = parseInt(item.getAttribute('data-step'));
@@ -470,7 +470,7 @@ function navigateToStep(stepNum) {
   if (stepNum === 3) {
     updatePreview();
   }
-  
+
   addLog(`Navigated to Step ${stepNum}.`);
 }
 
@@ -505,17 +505,17 @@ async function handleCSVFile(file) {
       state.csvData.headers = result.headers;
       state.csvData.records = result.records;
       state.csvData.count = result.count;
-      
+
       addLog(`${fileType} Parsed. Headers: [${result.headers.join(', ')}]. Records: ${result.count}`, 'success');
-      
+
       renderCSVPreview();
       renderPlaceholderTags();
       populateEmailColumnSelector();
-      
+
       // Enable next step
       elements.btnToStep2.disabled = false;
       elements.btnToStep3.disabled = false; // Allow going direct
-      
+
     } else {
       addLog(`File parsing failed: ${result.error}`, 'error');
       alert(`Failed to parse file: ${result.error}`);
@@ -528,7 +528,7 @@ async function handleCSVFile(file) {
 
 function renderCSVPreview() {
   elements.csvRecordCount.textContent = state.csvData.count;
-  
+
   // Headers
   elements.csvTableHeaders.innerHTML = '';
   state.csvData.headers.forEach(header => {
@@ -536,7 +536,7 @@ function renderCSVPreview() {
     th.textContent = header;
     elements.csvTableHeaders.appendChild(th);
   });
-  
+
   // Body (show max 5 rows for preview)
   elements.csvTableBody.innerHTML = '';
   const rowsToShow = state.csvData.records.slice(0, 5);
@@ -549,7 +549,7 @@ function renderCSVPreview() {
     });
     elements.csvTableBody.appendChild(tr);
   });
-  
+
   elements.csvPreviewSection.classList.remove('hidden');
 }
 
@@ -560,10 +560,10 @@ function removeCSV() {
   elements.csvTableBody.innerHTML = '';
   elements.btnToStep2.disabled = true;
   elements.btnToStep3.disabled = true;
-  
+
   elements.placeholderTags.innerHTML = '<span class="empty-placeholder-msg">Upload a file to view placeholders.</span>';
   elements.emailColumnSelect.innerHTML = '<option value="" disabled selected>-- Select Header --</option>';
-  
+
   addLog('File removed.');
 }
 
@@ -577,7 +577,7 @@ function renderPlaceholderTags() {
     elements.placeholderTags.innerHTML = '<span class="empty-placeholder-msg">Upload a file to view placeholders.</span>';
     return;
   }
-  
+
   state.csvData.headers.forEach(header => {
     const btn = document.createElement('button');
     btn.type = 'button';
@@ -591,15 +591,15 @@ function renderPlaceholderTags() {
 function insertPlaceholder(header) {
   const placeholder = `{{${header}}}`;
   const input = state.lastActiveInput || elements.templateBody;
-  
+
   const start = input.selectionStart;
   const end = input.selectionEnd;
   const text = input.value;
-  
+
   input.value = text.substring(0, start) + placeholder + text.substring(end);
   input.focus();
   input.selectionStart = input.selectionEnd = start + placeholder.length;
-  
+
   // Trigger update
   if (input === elements.templateSubject) {
     state.subjectTemplate = input.value;
@@ -614,16 +614,16 @@ function insertPlaceholder(header) {
 
 function populateEmailColumnSelector() {
   elements.emailColumnSelect.innerHTML = '<option value="" disabled selected>-- Select Header --</option>';
-  
+
   // Attempt to auto-detect email field
   let autoSelectedIndex = -1;
-  
+
   state.csvData.headers.forEach((header, index) => {
     const option = document.createElement('option');
     option.value = header;
     option.textContent = header;
     elements.emailColumnSelect.appendChild(option);
-    
+
     // Auto-detect matches like 'email', 'email address', 'mail', etc.
     const cleanHeader = header.toLowerCase().replace(/[^a-z]/g, '');
     if (cleanHeader === 'email' || cleanHeader === 'emailaddress' || cleanHeader === 'mail') {
@@ -658,22 +658,22 @@ function updatePreview() {
     elements.previewBody.innerHTML = 'Compose body to see preview...';
     return;
   }
-  
+
   // Clamp index
   if (state.previewIndex < 0) state.previewIndex = 0;
   if (state.previewIndex >= records.length) state.previewIndex = records.length - 1;
-  
+
   const record = records[state.previewIndex];
   elements.previewIndexLabel.textContent = `Recipient ${state.previewIndex + 1} of ${records.length}`;
-  
+
   // Display recipient email address
   const emailVal = state.emailColumn ? record[state.emailColumn] : '';
   elements.previewToEmail.textContent = emailVal || '(No Email field selected or empty row)';
-  
+
   // Render Subject
   const renderedSubject = replacePlaceholders(state.subjectTemplate, record);
   elements.previewSubject.textContent = renderedSubject || '(No Subject)';
-  
+
   // Render Body
   const renderedBody = replacePlaceholders(state.bodyTemplate, record);
   if (state.bodyFormat === 'html') {
@@ -687,7 +687,7 @@ function updatePreview() {
 function setBroadcastStatus(newStatus) {
   state.broadcastStatus = newStatus;
   elements.broadcastStatusBadge.textContent = newStatus.toUpperCase();
-  
+
   // Style badges
   if (newStatus === 'idle') {
     elements.broadcastStatusBadge.className = 'badge';
@@ -733,20 +733,20 @@ function startBroadcast() {
     alert('Please configure your SMTP settings in the left sidebar and click "Save Settings".');
     return;
   }
-  
+
   if (state.csvData.records.length === 0) {
     alert('Please upload a file.');
     return;
   }
-  
+
   if (!elements.emailColumnSelect.value) {
     alert('Please select the column that contains recipient emails.');
     elements.emailColumnSelect.focus();
     return;
   }
-  
+
   state.emailColumn = elements.emailColumnSelect.value;
-  
+
   // Set up progress structure if idle or completed
   if (state.broadcastStatus === 'idle' || state.broadcastStatus === 'completed') {
     state.broadcastProgress = {
@@ -755,28 +755,28 @@ function startBroadcast() {
       current: 0,
       total: state.csvData.records.length
     };
-    
+
     // Save composer inputs into state
     state.subjectTemplate = elements.templateSubject.value.trim();
     state.bodyTemplate = elements.templateBody.value;
-    
+
     // Auto-save template silently to history
     saveTemplate(null, true);
-    
+
     // Reset indicators
     updateProgressUI();
     addLog(`Starting broadcast sending list of ${state.broadcastProgress.total} emails...`, 'info');
   } else if (state.broadcastStatus === 'paused') {
     addLog('Resuming broadcast...', 'info');
   }
-  
+
   setBroadcastStatus('sending');
   sendNextEmail();
 }
 
 function pauseBroadcast() {
   if (state.broadcastStatus !== 'sending') return;
-  
+
   setBroadcastStatus('paused');
   if (state.timerId) {
     clearTimeout(state.timerId);
@@ -800,19 +800,19 @@ function resetBroadcast() {
 
 function updateProgressUI() {
   const { success, error, current, total } = state.broadcastProgress;
-  
+
   elements.progressRatio.textContent = `${current} / ${total}`;
   elements.statSuccessCount.textContent = success;
   elements.statErrorCount.textContent = error;
   elements.statPendingCount.textContent = total - current;
-  
+
   const percentage = total > 0 ? (current / total) * 100 : 0;
   elements.progressBarFill.style.width = `${percentage}%`;
 }
 
 async function sendNextEmail() {
   if (state.broadcastStatus !== 'sending') return;
-  
+
   const { current, total } = state.broadcastProgress;
   if (current >= total) {
     setBroadcastStatus('completed');
@@ -823,7 +823,7 @@ async function sendNextEmail() {
 
   const record = state.csvData.records[current];
   const toEmail = record[state.emailColumn];
-  
+
   if (!toEmail) {
     state.broadcastProgress.error++;
     state.broadcastProgress.current++;
@@ -875,10 +875,10 @@ async function sendNextEmail() {
 
 function scheduleNext() {
   if (state.broadcastStatus !== 'sending') return;
-  
+
   const delaySec = parseFloat(elements.deliveryDelay.value) || 0;
   addLog(`Waiting ${delaySec}s throttling delay...`, 'system');
-  
+
   state.timerId = setTimeout(() => {
     sendNextEmail();
   }, delaySec * 1000);
