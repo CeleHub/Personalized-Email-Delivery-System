@@ -121,6 +121,17 @@
                 <span class="file-limits">CSV, XLSX, or XLS (max 5MB)</span>
               </div>
             </div>
+            <div class="dropzone-footer">
+              <span class="dropzone-footer-text">Need a starting template?</span>
+              <a href="#" id="download-csv-template" class="download-link">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                  <polyline points="7 10 12 15 17 10"></polyline>
+                  <line x1="12" y1="15" x2="12" y2="3"></line>
+                </svg>
+                Download Sample CSV Template
+              </a>
+            </div>
           </div>
           
           <div class="card data-preview-card hidden" id="csv-preview-section">
@@ -195,34 +206,62 @@
                   </div>
                   <textarea id="template-body" placeholder="Hi {{First Name}},&#10;&#10;We are excited to share details about your ticket to {{EventName}}..." required></textarea>
                 </div>
+
+                <div class="form-actions">
+                  <button type="button" id="btn-save-template" class="btn btn-secondary">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+                      <polyline points="17 21 17 13 7 13 7 21"></polyline>
+                      <polyline points="7 3 7 8 15 8"></polyline>
+                    </svg>
+                    Save Template
+                  </button>
+                </div>
               </form>
             </div>
             
-            <!-- Dynamic Composition Guide/Tips -->
-            <div class="card guide-card">
-              <h3>Email Template Guide</h3>
-              <p>Placeholders are matching headers from your CSV or Excel file. Surround them with double curly braces: <code>{{FieldName}}</code>.</p>
-              
-              <div class="guide-examples">
-                <h4>Example Data Row:</h4>
-                <div class="example-box">
-                  <code>Email: user@example.com</code><br>
-                  <code>First Name: Jane</code><br>
-                  <code>Coupon: SAVE20</code>
-                </div>
+            <!-- Composer Sidebar (Guide + Saved Templates) -->
+            <div class="composer-sidebar">
+              <!-- Dynamic Composition Guide/Tips -->
+              <div class="card guide-card">
+                <h3>Email Template Guide</h3>
+                <p>Placeholders are matching headers from your CSV or Excel file. Surround them with double curly braces: <code>{{FieldName}}</code>.</p>
                 
-                <h4>Usage Example:</h4>
-                <p><strong>Subject:</strong> <code>Special Offer for {{First Name}}</code></p>
-                <p><strong>Body:</strong> <code>Use code {{Coupon}} at checkout!</code></p>
+                <div class="guide-examples">
+                  <h4>Example Data Row:</h4>
+                  <div class="example-box">
+                    <code>Email: user@example.com</code><br>
+                    <code>FirstName: Jane</code><br>
+                    <code>LastName: Smith</code><br>
+                    <code>Programme: Computer Science</code>
+                  </div>
+                  
+                  <h4>Usage Example:</h4>
+                  <p><strong>Subject:</strong> <code>Welcome, {{FirstName}}!</code></p>
+                  <p><strong>Body:</strong> <code>You are registered for {{Programme}}.</code></p>
+                </div>
+
+                <div class="guide-alert">
+                  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <line x1="12" y1="8" x2="12" y2="12"></line>
+                    <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                  </svg>
+                  <span>Ensure your data has a column containing <strong>recipient emails</strong> (e.g. <code>Email</code> or <code>email</code>).</span>
+                </div>
               </div>
 
-              <div class="guide-alert">
-                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <circle cx="12" cy="12" r="10"></circle>
-                  <line x1="12" y1="8" x2="12" y2="12"></line>
-                  <line x1="12" y1="16" x2="12.01" y2="16"></line>
-                </svg>
-                <span>Ensure your data has a column containing <strong>recipient emails</strong> (e.g. <code>email</code> or <code>Email Address</code>).</span>
+              <!-- Saved Templates History Card -->
+              <div class="card history-card">
+                <div class="card-header">
+                  <h3>Saved Templates</h3>
+                  <span class="badge" id="history-count">0 saved</span>
+                </div>
+                <div class="history-list-container scrollable-y">
+                  <ul class="history-list" id="history-list">
+                    <li class="empty-history-msg">No saved templates.</li>
+                  </ul>
+                </div>
               </div>
             </div>
             

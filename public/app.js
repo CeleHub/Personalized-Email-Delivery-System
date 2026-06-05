@@ -21,7 +21,8 @@ const state = {
     total: 0
   },
   lastActiveInput: null, // Track last focused input for placeholder insertion
-  timerId: null
+  timerId: null,
+  templateHistory: [] // Array to store composed templates history
 };
 
 // API Base URL (same host)
@@ -55,6 +56,7 @@ const elements = {
   csvTableBody: document.getElementById('csv-table-body'),
   btnRemoveCsv: document.getElementById('btn-remove-csv'),
   btnToStep2: document.getElementById('btn-to-step-2'),
+  downloadCsvTemplate: document.getElementById('download-csv-template'),
   
   // Step 2: Composer
   placeholderTags: document.getElementById('placeholder-tags'),
@@ -63,6 +65,9 @@ const elements = {
   bodyFormatRadios: document.getElementsByName('body-format'),
   btnBackToStep1: document.getElementById('btn-back-to-step-1'),
   btnToStep3: document.getElementById('btn-to-step-3'),
+  btnSaveTemplate: document.getElementById('btn-save-template'),
+  historyCount: document.getElementById('history-count'),
+  historyList: document.getElementById('history-list'),
   
   // Step 3: Broadcast & Preview
   broadcastStatusBadge: document.getElementById('broadcast-status-badge'),
@@ -94,6 +99,7 @@ const elements = {
 // Initialize Application
 document.addEventListener('DOMContentLoaded', () => {
   loadSmtpFromStorage();
+  loadHistoryFromStorage();
   setupEventListeners();
   addLog('System ready.', 'system');
 });
@@ -105,7 +111,230 @@ function addLog(message, type = 'system') {
   entry.className = `log-entry ${type}`;
   entry.textContent = `[${timestamp}] ${message}`;
   elements.systemLogs.appendChild(entry);
-  elements.systemLogs.scrollTop = elements.systemLogs.scrollHeight;
+}
+
+// ----------------------------------------------------
+// EMAIL VARIABLES CSV TEMPLATE DOWNLOAD
+// ----------------------------------------------------
+
+function downloadCSVTemplate() {
+  const headers = ['Email', 'FirstName', 'LastName', 'Programme', 'College'];
+  const rows = [
+    ['alice@example.com', 'Alice', 'Smith', 'Computer Science', 'Engineering'],
+    ['bob@example.com', 'Bob', 'Jones', 'Architecture', 'Design'],
+    ['charlie@example.com', 'Charlie', 'Brown', 'Physics', 'Sciences']
+  ];
+  
+  let csvContent = headers.join(',') + '\n';
+  rows.forEach(row => {
+    csvContent += row.join(',') + '\n';
+  });
+  
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.setAttribute('href', url);
+  link.setAttribute('download', 'email variables.csv');
+  link.style.visibility = 'hidden';
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  addLog('Sample CSV template downloaded: email variables.csv', 'success');
+}
+
+// ----------------------------------------------------
+// TEMPLATE COMPOSER HISTORY PORTION
+// ----------------------------------------------------
+
+function loadHistoryFromStorage() {
+  const cached = localStorage.getItem('email_template_history');
+  if (cached) {
+    try {
+      state.templateHistory = JSON.parse(cached);
+      addLog('Template history loaded from local storage.');
+    } catch (e) {
+      console.error('Failed to parse cached template history', e);
+      state.templateHistory = [];
+    }
+  } else {
+    state.templateHistory = [];
+  }
+  renderHistory();
+}
+
+function saveHistoryToStorage() {
+  localStorage.setItem('email_template_history', JSON.stringify(state.templateHistory));
+}
+
+function saveTemplate(customName = null, silent = false) {
+  const subject = elements.templateSubject.value.trim();
+  const body = elements.templateBody.value;
+  const format = state.bodyFormat;
+
+  if (!subject && !body) {
+    if (!silent) {
+      alert('Template subject or body is required to save.');
+    }
+    return false;
+  }
+
+  // If silent, avoid duplicate auto-saves
+  if (silent) {
+    const isDuplicate = state.templateHistory.some(tpl => 
+      tpl.subject === subject && tpl.body === body && tpl.format === format
+    );
+    if (isDuplicate) {
+      return true; // Already saved
+    }
+  }
+
+  let name = customName;
+  if (!name && !silent) {
+    const defaultName = subject ? `Subject: ${subject}` : `Template - ${new Date().toLocaleDateString()}`;
+    name = prompt('Enter a name for this template:', defaultName);
+    if (name === null) {
+      return false; // Cancelled
+    }
+    name = name.trim();
+  }
+
+  if (!name) {
+    const dateStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    name = silent ? `Auto-Saved (${dateStr})` : `Template - ${new Date().toLocaleDateString()}`;
+  }
+
+  const templateObj = {
+    id: 'tpl_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9),
+    name: name,
+    subject: subject,
+    body: body,
+    format: format,
+    createdAt: Date.now()
+  };
+
+  state.templateHistory.push(templateObj);
+  saveHistoryToStorage();
+  renderHistory();
+  
+  if (silent) {
+    addLog(`Composed template auto-saved to history as "${name}".`);
+  } else {
+    addLog(`Template "${name}" saved to history.`, 'success');
+  }
+  return true;
+}
+
+function loadTemplate(id) {
+  const template = state.templateHistory.find(t => t.id === id);
+  if (!template) return;
+
+  elements.templateSubject.value = template.subject;
+  elements.templateBody.value = template.body;
+  
+  state.subjectTemplate = template.subject;
+  state.bodyTemplate = template.body;
+  state.bodyFormat = template.format;
+
+  elements.bodyFormatRadios.forEach(radio => {
+    radio.checked = radio.value === template.format;
+  });
+
+  elements.templateBody.style.fontFamily = state.bodyFormat === 'html' ? 'monospace' : 'var(--font-sans)';
+  
+  // Highlight active
+  highlightActiveHistoryItem();
+  
+  // Update Live Preview step if relevant
+  updatePreview();
+  
+  addLog(`Loaded template: "${template.name}"`);
+}
+
+function deleteTemplate(id, event) {
+  if (event) {
+    event.stopPropagation(); // Prevent loading template on click
+  }
+
+  const template = state.templateHistory.find(t => t.id === id);
+  const name = template ? template.name : 'Unknown';
+
+  if (confirm(`Are you sure you want to delete template "${name}"?`)) {
+    state.templateHistory = state.templateHistory.filter(t => t.id !== id);
+    saveHistoryToStorage();
+    renderHistory();
+    addLog(`Deleted template: "${name}"`);
+  }
+}
+
+function highlightActiveHistoryItem() {
+  const items = elements.historyList.querySelectorAll('.history-item');
+  items.forEach(item => {
+    const id = item.dataset.id;
+    const tpl = state.templateHistory.find(t => t.id === id);
+    if (tpl && tpl.subject === state.subjectTemplate && tpl.body === state.bodyTemplate && tpl.format === state.bodyFormat) {
+      item.classList.add('active');
+    } else {
+      item.classList.remove('active');
+    }
+  });
+}
+
+function renderHistory() {
+  elements.historyList.innerHTML = '';
+  elements.historyCount.textContent = `${state.templateHistory.length} saved`;
+
+  if (state.templateHistory.length === 0) {
+    elements.historyList.innerHTML = '<li class="empty-history-msg">No saved templates.</li>';
+    return;
+  }
+
+  // Sort newest first
+  const sorted = [...state.templateHistory].sort((a, b) => b.createdAt - a.createdAt);
+
+  sorted.forEach(tpl => {
+    const li = document.createElement('li');
+    li.className = 'history-item';
+    li.dataset.id = tpl.id;
+    
+    if (tpl.subject === state.subjectTemplate && tpl.body === state.bodyTemplate && tpl.format === state.bodyFormat) {
+      li.classList.add('active');
+    }
+
+    li.innerHTML = `
+      <div class="history-item-content">
+        <div class="history-item-title">${escapeHtml(tpl.name)}</div>
+        <div class="history-item-meta">
+          <span>Subject: ${escapeHtml(tpl.subject || '(No Subject)')}</span>
+          <span class="history-item-badge">${escapeHtml(tpl.format)}</span>
+        </div>
+      </div>
+      <div class="history-item-actions">
+        <button type="button" class="btn-delete-history" title="Delete Template">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="3 6 5 6 21 6"></polyline>
+            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+            <line x1="10" y1="11" x2="10" y2="17"></line>
+            <line x1="14" y1="11" x2="14" y2="17"></line>
+          </svg>
+        </button>
+      </div>
+    `;
+
+    li.addEventListener('click', () => loadTemplate(tpl.id));
+    li.querySelector('.btn-delete-history').addEventListener('click', (e) => deleteTemplate(tpl.id, e));
+
+    elements.historyList.appendChild(li);
+  });
+}
+
+function escapeHtml(str) {
+  if (!str) return '';
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;');
 }
 
 // ----------------------------------------------------
@@ -531,6 +760,9 @@ function startBroadcast() {
     state.subjectTemplate = elements.templateSubject.value.trim();
     state.bodyTemplate = elements.templateBody.value;
     
+    // Auto-save template silently to history
+    saveTemplate(null, true);
+    
     // Reset indicators
     updateProgressUI();
     addLog(`Starting broadcast sending list of ${state.broadcastProgress.total} emails...`, 'info');
@@ -722,6 +954,13 @@ function setupEventListeners() {
 
   elements.btnRemoveCsv.addEventListener('click', removeCSV);
 
+  // CSV Template Download Button Click
+  elements.downloadCsvTemplate.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    downloadCSVTemplate();
+  });
+
   // Composer Input Tracking (for cursor insert)
   [elements.templateSubject, elements.templateBody].forEach(input => {
     input.addEventListener('focus', () => {
@@ -733,6 +972,7 @@ function setupEventListeners() {
       } else {
         state.bodyTemplate = input.value;
       }
+      highlightActiveHistoryItem();
     });
   });
 
@@ -742,7 +982,13 @@ function setupEventListeners() {
       state.bodyFormat = e.target.value;
       // Change font style in body template depending on HTML vs Text
       elements.templateBody.style.fontFamily = state.bodyFormat === 'html' ? 'monospace' : 'var(--font-sans)';
+      highlightActiveHistoryItem();
     });
+  });
+
+  // Save Template Button Click
+  elements.btnSaveTemplate.addEventListener('click', () => {
+    saveTemplate();
   });
 
   // Broadcast controls
